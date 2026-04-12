@@ -65,7 +65,7 @@ disable_top_img: false
 default_top_img:
 
 # The banner image of index page
-index_img:
+index_img: https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061340_wallhaven-2ew3pm.webp
 
 # The banner image of archive page
 archive_img:
@@ -93,6 +93,19 @@ footer_img: false
 # Can set it to color, image URL or an array containing colors and/or image URLs
 # If an array is provided, a random background will be selected from the array on each load
 background:
+  - https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061340_wallhaven-2ew3pm.webp
+  - https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061348_wallhaven-4ylgl0.webp
+  - https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061355_wallhaven-6k88jq.webp
+  - https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061401_wallhaven-13mk9v.webp
+  - https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061419_wallhaven-47ldq9.webp
+  - https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061426_wallhaven-83w372.webp
+  - https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061432_wallhaven-83yl1y.webp
+  - https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061438_wallhaven-96w8e8.webp
+  - https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061443_wallhaven-dgekog.webp
+  - https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061450_wallhaven-k9p8l6.webp
+  - https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061505_wallhaven-ne7lr8.webp
+  - https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061510_wallhaven-oxvkxp.webp
+  - https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061517_wallhaven-xl67ov.webp
 
 cover:
   # Disable the cover or not
@@ -101,7 +114,19 @@ cover:
   archives_enable: true
   # When cover is not set, the default cover is displayed
   default_cover:
-    # - xxx.jpg
+    - https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061340_wallhaven-2ew3pm.webp
+    - https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061348_wallhaven-4ylgl0.webp
+    - https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061355_wallhaven-6k88jq.webp
+    - https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061401_wallhaven-13mk9v.webp
+    - https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061419_wallhaven-47ldq9.webp
+    - https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061426_wallhaven-83w372.webp
+    - https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061432_wallhaven-83yl1y.webp
+    - https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061438_wallhaven-96w8e8.webp
+    - https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061443_wallhaven-dgekog.webp
+    - https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061450_wallhaven-k9p8l6.webp
+    - https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061505_wallhaven-ne7lr8.webp
+    - https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061510_wallhaven-oxvkxp.webp
+    - https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061517_wallhaven-xl67ov.webp
 
 # Replace Broken Images
 error_img:
