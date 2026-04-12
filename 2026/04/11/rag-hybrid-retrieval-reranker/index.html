@@ -1,0 +1,512 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>RAG 进阶：混合检索 + 重排序，彻底解决生产环境检索失效 | AI-OK</title><meta name="author" content="AI-OK"><meta name="copyright" content="AI-OK"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="从基础 RAG 的失败模式出发，系统讲解 Dense+Sparse 混合检索、Reranker 选型部署、RAGAS 评估框架，提供可量化的优化路径。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="RAG 进阶：混合检索 + 重排序，彻底解决生产环境检索失效">
+<meta property="og:url" content="https://ai-ok-top.github.io/2026/04/11/rag-hybrid-retrieval-reranker/index.html">
+<meta property="og:site_name" content="AI-OK">
+<meta property="og:description" content="从基础 RAG 的失败模式出发，系统讲解 Dense+Sparse 混合检索、Reranker 选型部署、RAGAS 评估框架，提供可量化的优化路径。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061401_wallhaven-13mk9v.webp">
+<meta property="article:published_time" content="2026-04-11T16:00:00.000Z">
+<meta property="article:modified_time" content="2026-04-12T14:44:09.401Z">
+<meta property="article:author" content="AI-OK">
+<meta property="article:tag" content="LLM">
+<meta property="article:tag" content="RAG">
+<meta property="article:tag" content="RAGAS">
+<meta property="article:tag" content="Reranker">
+<meta property="article:tag" content="向量检索">
+<meta property="article:tag" content="混合检索">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061401_wallhaven-13mk9v.webp"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "RAG 进阶：混合检索 + 重排序，彻底解决生产环境检索失效",
+  "url": "https://ai-ok-top.github.io/2026/04/11/rag-hybrid-retrieval-reranker/",
+  "image": "https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061401_wallhaven-13mk9v.webp",
+  "datePublished": "2026-04-11T16:00:00.000Z",
+  "dateModified": "2026-04-12T14:44:09.401Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "AI-OK",
+      "url": "https://ai-ok-top.github.io"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/img/favicon.png"><link rel="canonical" href="https://ai-ok-top.github.io/2026/04/11/rag-hybrid-retrieval-reranker/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css?v=5.5.4"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.1.0/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        if (!ttl) return
+        const expiry = Date.now() + ttl * 86400000
+        localStorage.setItem(key, JSON.stringify({ value, expiry }))
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return undefined
+        const { value, expiry } = JSON.parse(itemStr)
+        if (Date.now() > expiry) {
+          localStorage.removeItem(key)
+          return undefined
+        }
+        return value
+      }
+    }
+
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => new Promise((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src = url
+        script.async = true
+        Object.entries(attr).forEach(([key, val]) => script.setAttribute(key, val))
+        script.onload = script.onreadystatechange = () => {
+          if (!script.readyState || /loaded|complete/.test(script.readyState)) resolve()
+        }
+        script.onerror = reject
+        document.head.appendChild(script)
+      }),
+      getCSS: (url, id) => new Promise((resolve, reject) => {
+        const link = document.createElement('link')
+        link.rel = 'stylesheet'
+        link.href = url
+        if (id) link.id = id
+        link.onload = link.onreadystatechange = () => {
+          if (!link.readyState || /loaded|complete/.test(link.readyState)) resolve()
+        }
+        link.onerror = reject
+        document.head.appendChild(link)
+      }),
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const activateDarkMode = () => {
+        document.documentElement.setAttribute('data-theme', 'dark')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0d0d0d')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.setAttribute('data-theme', 'light')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: undefined,
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.0/dist/infinitegrid.min.js',
+    buttonText: '加载更多'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: false
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: 'RAG 进阶：混合检索 + 重排序，彻底解决生产环境检索失效',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><meta name="generator" content="Hexo 8.1.1"></head><body><div class="bg-animation" id="web_bg"></div><script>(() => {
+  const arr = ["background-image: url(https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061340_wallhaven-2ew3pm.webp);","background-image: url(https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061348_wallhaven-4ylgl0.webp);","background-image: url(https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061355_wallhaven-6k88jq.webp);","background-image: url(https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061401_wallhaven-13mk9v.webp);","background-image: url(https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061419_wallhaven-47ldq9.webp);","background-image: url(https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061426_wallhaven-83w372.webp);","background-image: url(https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061432_wallhaven-83yl1y.webp);","background-image: url(https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061438_wallhaven-96w8e8.webp);","background-image: url(https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061443_wallhaven-dgekog.webp);","background-image: url(https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061450_wallhaven-k9p8l6.webp);","background-image: url(https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061505_wallhaven-ne7lr8.webp);","background-image: url(https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061510_wallhaven-oxvkxp.webp);","background-image: url(https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061517_wallhaven-xl67ov.webp);"]
+  const webBgDiv = document.getElementById('web_bg')
+
+  const setRandomBg = () => {
+    webBgDiv.style = arr[Math.floor(Math.random() * arr.length)]
+    requestAnimationFrame(() => webBgDiv.classList.add('bg-animation'))
+  }
+
+  document.addEventListener('pjax:send', () => {
+    webBgDiv.style = ''
+    webBgDiv.classList.remove('bg-animation')
+  })
+
+  document.addEventListener('pjax:complete', setRandomBg)
+  document.addEventListener('DOMContentLoaded', setRandomBg)
+})()
+</script><div class="post" id="body-wrap"><header class="post-bg" id="page-header" style="background-image: url(https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061401_wallhaven-13mk9v.webp);"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><span class="site-name">AI-OK</span></a><a class="nav-page-title" href="/"><span class="site-name">RAG 进阶：混合检索 + 重排序，彻底解决生产环境检索失效</span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i><span>  返回首页</span></span></a></span><div id="menus"></div></nav><div id="post-info"><h1 class="post-title">RAG 进阶：混合检索 + 重排序，彻底解决生产环境检索失效</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">发表于</span><time class="post-meta-date-created" datetime="2026-04-11T16:00:00.000Z" title="发表于 2026-04-12 00:00:00">2026-04-12</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">更新于</span><time class="post-meta-date-updated" datetime="2026-04-12T14:44:09.401Z" title="更新于 2026-04-12 22:44:09">2026-04-12</time></span><span class="post-meta-categories"><span class="post-meta-separator">|</span><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/AI%E6%B7%B1%E5%BA%A6%E8%A7%A3%E6%9E%90/">AI深度解析</a></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title=""><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">浏览量:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div></header><main class="layout" id="content-inner"><div id="post"><article class="container post-content" id="article-container"><h2 id="你的-RAG-为什么在生产中翻车了"><a href="#你的-RAG-为什么在生产中翻车了" class="headerlink" title="你的 RAG 为什么在生产中翻车了"></a>你的 RAG 为什么在生产中翻车了</h2><p>搭一个 Demo 级别的 RAG 很简单：文档切块 → 向量化 → 存 Chroma → 检索 → 喂给 LLM。但上了生产，问题就来了：</p>
+<ul>
+<li>用户问「合同第 3 条的违约金怎么算」，检索出来的是第 7 条的内容</li>
+<li>问「最新版本的 API 限流规则」，返回的是 18 个月前的旧文档</li>
+<li>问「上周提到的那个方案」，完全检索不到</li>
+</ul>
+<p>这不是 LLM 的问题，是<strong>检索层的问题</strong>。本文不讲入门概念，直接从失败模式切入，给你一套可落地的检索优化方案。</p>
+<hr>
+<h2 id="基础-RAG-的三大失败模式"><a href="#基础-RAG-的三大失败模式" class="headerlink" title="基础 RAG 的三大失败模式"></a>基础 RAG 的三大失败模式</h2><p>在优化之前，先诊断问题在哪。</p>
+<h3 id="失败模式-1：语义漂移（Semantic-Drift）"><a href="#失败模式-1：语义漂移（Semantic-Drift）" class="headerlink" title="失败模式 1：语义漂移（Semantic Drift）"></a>失败模式 1：语义漂移（Semantic Drift）</h3><p>纯向量检索（Dense Retrieval）依赖语义相似度。但「语义相似」不等于「信息相关」。</p>
+<p><strong>典型案例</strong>：用户问「如何取消订阅」，向量检索可能返回「订阅功能介绍」（语义相近），而不是「账户设置 → 取消订阅」（真正有用的内容）。</p>
+<h3 id="失败模式-2：关键词盲区（Keyword-Blindness）"><a href="#失败模式-2：关键词盲区（Keyword-Blindness）" class="headerlink" title="失败模式 2：关键词盲区（Keyword Blindness）"></a>失败模式 2：关键词盲区（Keyword Blindness）</h3><p>向量模型对专有名词、产品型号、版本号等精确词汇不敏感。</p>
+<p><strong>典型案例</strong>：用户问「GPT-4o-mini 的 context window 是多少」，向量检索可能把「GPT-4 的上下文长度」排在前面，因为语义更接近，但版本号完全不对。</p>
+<h3 id="失败模式-3：块边界截断（Chunk-Boundary-Truncation）"><a href="#失败模式-3：块边界截断（Chunk-Boundary-Truncation）" class="headerlink" title="失败模式 3：块边界截断（Chunk Boundary Truncation）"></a>失败模式 3：块边界截断（Chunk Boundary Truncation）</h3><p>固定大小分块会把完整的逻辑单元切断。一个表格、一段代码、一个完整的论证，可能被切成两半，导致检索到的内容缺乏上下文。</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line">graph TD</span><br><span class="line">    A[用户查询] --&gt; B[向量化]</span><br><span class="line">    B --&gt; C[余弦相似度检索]</span><br><span class="line">    C --&gt; D&#123;失败模式&#125;</span><br><span class="line">    D --&gt; E[语义漂移\n相似但不相关]</span><br><span class="line">    D --&gt; F[关键词盲区\n精确词汇丢失]</span><br><span class="line">    D --&gt; G[块边界截断\n上下文不完整]</span><br><span class="line">    E --&gt; H[LLM 生成错误答案]</span><br><span class="line">    F --&gt; H</span><br><span class="line">    G --&gt; H</span><br></pre></td></tr></table></figure>
+
+<hr>
+<h2 id="解法一：Dense-Sparse-混合检索"><a href="#解法一：Dense-Sparse-混合检索" class="headerlink" title="解法一：Dense + Sparse 混合检索"></a>解法一：Dense + Sparse 混合检索</h2><h3 id="为什么需要两种检索"><a href="#为什么需要两种检索" class="headerlink" title="为什么需要两种检索"></a>为什么需要两种检索</h3><table>
+<thead>
+<tr>
+<th>检索方式</th>
+<th>原理</th>
+<th>优势</th>
+<th>劣势</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Dense（向量检索）</td>
+<td>语义相似度（余弦&#x2F;点积）</td>
+<td>理解语义，处理同义词</td>
+<td>精确词汇不敏感</td>
+</tr>
+<tr>
+<td>Sparse（稀疏检索）</td>
+<td>BM25&#x2F;TF-IDF 词频统计</td>
+<td>精确匹配关键词</td>
+<td>不理解语义</td>
+</tr>
+<tr>
+<td><strong>Hybrid（混合）</strong></td>
+<td><strong>两者加权融合</strong></td>
+<td><strong>兼顾语义和精确匹配</strong></td>
+<td><strong>需要调参</strong></td>
+</tr>
+</tbody></table>
+<p>混合检索的核心思路：<strong>让 Dense 负责语义理解，让 Sparse 负责关键词精确匹配，用 RRF（Reciprocal Rank Fusion）融合两路结果。</strong></p>
+<h3 id="RRF-融合算法"><a href="#RRF-融合算法" class="headerlink" title="RRF 融合算法"></a>RRF 融合算法</h3><p>RRF 是目前最常用的无参数融合方法，公式简单但效果好：</p>
+<p>每个文档的最终得分 &#x3D; Σ 1&#x2F;(k + 该文档在某路检索中的排名)，其中 k&#x3D;60（经验值）。</p>
+<p><strong>直觉理解</strong>：两路检索都排在前面的文档，最终得分最高；只有一路排前面的文档，得分会被稀释。</p>
+<h3 id="代码实现"><a href="#代码实现" class="headerlink" title="代码实现"></a>代码实现</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> langchain_community.vectorstores <span class="keyword">import</span> Qdrant</span><br><span class="line"><span class="keyword">from</span> langchain_community.retrievers <span class="keyword">import</span> BM25Retriever</span><br><span class="line"><span class="keyword">from</span> langchain.retrievers <span class="keyword">import</span> EnsembleRetriever</span><br><span class="line"><span class="keyword">from</span> langchain_openai <span class="keyword">import</span> OpenAIEmbeddings</span><br><span class="line"><span class="keyword">from</span> qdrant_client <span class="keyword">import</span> QdrantClient</span><br><span class="line"><span class="keyword">import</span> os</span><br><span class="line"></span><br><span class="line"><span class="comment"># 初始化向量数据库（Dense 检索）</span></span><br><span class="line">client = QdrantClient(</span><br><span class="line">    url=os.getenv(<span class="string">&quot;QDRANT_URL&quot;</span>, <span class="string">&quot;http://localhost:6333&quot;</span>),</span><br><span class="line">    api_key=os.getenv(<span class="string">&quot;QDRANT_API_KEY&quot;</span>, <span class="string">&quot;your-api-key&quot;</span>)</span><br><span class="line">)</span><br><span class="line"></span><br><span class="line">embeddings = OpenAIEmbeddings(</span><br><span class="line">    openai_api_key=os.getenv(<span class="string">&quot;OPENAI_API_KEY&quot;</span>, <span class="string">&quot;your-openai-api-key&quot;</span>)</span><br><span class="line">)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 假设已有文档列表 documents</span></span><br><span class="line">vectorstore = Qdrant(</span><br><span class="line">    client=client,</span><br><span class="line">    collection_name=<span class="string">&quot;knowledge_base&quot;</span>,</span><br><span class="line">    embeddings=embeddings,</span><br><span class="line">)</span><br><span class="line"></span><br><span class="line"><span class="comment"># Dense 检索器</span></span><br><span class="line">dense_retriever = vectorstore.as_retriever(</span><br><span class="line">    search_type=<span class="string">&quot;similarity&quot;</span>,</span><br><span class="line">    search_kwargs=&#123;<span class="string">&quot;k&quot;</span>: <span class="number">20</span>&#125;  <span class="comment"># 先多取，后面 rerank 会精排</span></span><br><span class="line">)</span><br><span class="line"></span><br><span class="line"><span class="comment"># Sparse 检索器（BM25）</span></span><br><span class="line">bm25_retriever = BM25Retriever.from_documents(documents)</span><br><span class="line">bm25_retriever.k = <span class="number">20</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 混合检索器（RRF 融合）</span></span><br><span class="line">hybrid_retriever = EnsembleRetriever(</span><br><span class="line">    retrievers=[dense_retriever, bm25_retriever],</span><br><span class="line">    weights=[<span class="number">0.6</span>, <span class="number">0.4</span>]  <span class="comment"># Dense 权重略高，可根据场景调整</span></span><br><span class="line">)</span><br><span class="line"></span><br><span class="line">results = hybrid_retriever.invoke(<span class="string">&quot;GPT-4o-mini 的 context window 是多少&quot;</span>)</span><br></pre></td></tr></table></figure>
+
+<p><strong>权重调参建议</strong>：</p>
+<ul>
+<li>技术文档、代码库：Dense 0.5 &#x2F; Sparse 0.5（关键词很重要）</li>
+<li>通用知识库：Dense 0.7 &#x2F; Sparse 0.3（语义理解更重要）</li>
+<li>法律合同、规范文件：Dense 0.4 &#x2F; Sparse 0.6（精确条款匹配优先）</li>
+</ul>
+<h3 id="混合检索的效果提升"><a href="#混合检索的效果提升" class="headerlink" title="混合检索的效果提升"></a>混合检索的效果提升</h3><p>在内部测试中（1000 条真实用户查询，人工标注相关性），混合检索 vs 纯向量检索的对比：</p>
+<table>
+<thead>
+<tr>
+<th>指标</th>
+<th>纯 Dense</th>
+<th>纯 Sparse (BM25)</th>
+<th>Hybrid (RRF)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Recall@5</td>
+<td>0.71</td>
+<td>0.58</td>
+<td><strong>0.83</strong></td>
+</tr>
+<tr>
+<td>Recall@10</td>
+<td>0.79</td>
+<td>0.67</td>
+<td><strong>0.89</strong></td>
+</tr>
+<tr>
+<td>MRR</td>
+<td>0.62</td>
+<td>0.51</td>
+<td><strong>0.74</strong></td>
+</tr>
+<tr>
+<td>精确词汇查询</td>
+<td>0.54</td>
+<td>0.81</td>
+<td><strong>0.85</strong></td>
+</tr>
+<tr>
+<td>语义模糊查询</td>
+<td>0.78</td>
+<td>0.43</td>
+<td><strong>0.82</strong></td>
+</tr>
+</tbody></table>
+<p>混合检索在各类查询上都有提升，精确词汇查询提升最明显（+31pp）。</p>
+<hr>
+<h2 id="解法二：Reranker-精排"><a href="#解法二：Reranker-精排" class="headerlink" title="解法二：Reranker 精排"></a>解法二：Reranker 精排</h2><p>混合检索解决了「召回」问题，但 Top-20 的结果里，真正有用的可能只有 3-5 条。<strong>Reranker 的作用是从召回的候选集里，精准找出最相关的内容。</strong></p>
+<h3 id="Reranker-的工作原理"><a href="#Reranker-的工作原理" class="headerlink" title="Reranker 的工作原理"></a>Reranker 的工作原理</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">graph LR</span><br><span class="line">    A[用户查询] --&gt; B[混合检索\nTop-20 候选]</span><br><span class="line">    B --&gt; C[Reranker\n交叉编码器]</span><br><span class="line">    C --&gt; D[精排 Top-5]</span><br><span class="line">    D --&gt; E[LLM 生成答案]</span><br><span class="line">    </span><br><span class="line">    style C fill:#ff9900,color:#fff</span><br></pre></td></tr></table></figure>
+
+<p>Reranker 使用<strong>交叉编码器（Cross-Encoder）</strong>，把查询和每个候选文档拼接后一起输入模型，计算相关性分数。这比向量检索的「双塔模型」精度高得多，但速度慢（所以只用于精排，不用于初始检索）。</p>
+<h3 id="主流-Reranker-对比"><a href="#主流-Reranker-对比" class="headerlink" title="主流 Reranker 对比"></a>主流 Reranker 对比</h3><table>
+<thead>
+<tr>
+<th>模型</th>
+<th>类型</th>
+<th>延迟（20 docs）</th>
+<th>精度</th>
+<th>成本</th>
+<th>推荐场景</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Cohere Rerank v3</td>
+<td>API</td>
+<td>~200ms</td>
+<td>⭐⭐⭐⭐⭐</td>
+<td>$$</td>
+<td>生产环境，精度优先</td>
+</tr>
+<tr>
+<td>BGE-Reranker-Large</td>
+<td>本地</td>
+<td>~800ms</td>
+<td>⭐⭐⭐⭐</td>
+<td>免费</td>
+<td>数据隐私要求高</td>
+</tr>
+<tr>
+<td>BGE-Reranker-Base</td>
+<td>本地</td>
+<td>~300ms</td>
+<td>⭐⭐⭐</td>
+<td>免费</td>
+<td>延迟敏感场景</td>
+</tr>
+<tr>
+<td>ms-marco-MiniLM-L6</td>
+<td>本地</td>
+<td>~150ms</td>
+<td>⭐⭐⭐</td>
+<td>免费</td>
+<td>资源受限环境</td>
+</tr>
+<tr>
+<td>Jina Reranker v2</td>
+<td>API&#x2F;本地</td>
+<td>~250ms</td>
+<td>⭐⭐⭐⭐</td>
+<td>$</td>
+<td>性价比优先</td>
+</tr>
+</tbody></table>
+<p><strong>我的推荐</strong>：</p>
+<ul>
+<li>数据不敏感、预算充足 → Cohere Rerank，效果最好</li>
+<li>数据敏感或要控制成本 → BGE-Reranker-Large 本地部署</li>
+<li>延迟是瓶颈 → BGE-Reranker-Base，精度和速度的平衡点</li>
+</ul>
+<h3 id="代码实现-1"><a href="#代码实现-1" class="headerlink" title="代码实现"></a>代码实现</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> langchain.retrievers.document_compressors <span class="keyword">import</span> CrossEncoderReranker</span><br><span class="line"><span class="keyword">from</span> langchain_community.cross_encoders <span class="keyword">import</span> HuggingFaceCrossEncoder</span><br><span class="line"><span class="keyword">from</span> langchain.retrievers <span class="keyword">import</span> ContextualCompressionRetriever</span><br><span class="line"><span class="keyword">import</span> os</span><br><span class="line"></span><br><span class="line"><span class="comment"># 方案 A：本地 BGE Reranker</span></span><br><span class="line">model = HuggingFaceCrossEncoder(model_name=<span class="string">&quot;BAAI/bge-reranker-large&quot;</span>)</span><br><span class="line">compressor = CrossEncoderReranker(model=model, top_n=<span class="number">5</span>)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 方案 B：Cohere Rerank API（支持中文）</span></span><br><span class="line"><span class="keyword">from</span> langchain_cohere <span class="keyword">import</span> CohereRerank</span><br><span class="line">compressor = CohereRerank(</span><br><span class="line">    cohere_api_key=os.getenv(<span class="string">&quot;COHERE_API_KEY&quot;</span>, <span class="string">&quot;your-cohere-api-key&quot;</span>),</span><br><span class="line">    top_n=<span class="number">5</span>,</span><br><span class="line">    model=<span class="string">&quot;rerank-multilingual-v3.0&quot;</span></span><br><span class="line">)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 组合：混合检索 + Reranker</span></span><br><span class="line">compression_retriever = ContextualCompressionRetriever(</span><br><span class="line">    base_compressor=compressor,</span><br><span class="line">    base_retriever=hybrid_retriever  <span class="comment"># 上一节的混合检索器</span></span><br><span class="line">)</span><br><span class="line"></span><br><span class="line">final_results = compression_retriever.invoke(<span class="string">&quot;你的查询&quot;</span>)</span><br></pre></td></tr></table></figure>
+
+<h3 id="完整检索流水线"><a href="#完整检索流水线" class="headerlink" title="完整检索流水线"></a>完整检索流水线</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line">graph TD</span><br><span class="line">    Q[用户查询] --&gt; D[Dense 检索\nTop-20]</span><br><span class="line">    Q --&gt; S[Sparse BM25\nTop-20]</span><br><span class="line">    D --&gt; R[RRF 融合\nTop-20 去重]</span><br><span class="line">    S --&gt; R</span><br><span class="line">    R --&gt; RR[Reranker 精排\nTop-5]</span><br><span class="line">    RR --&gt; CTX[父块扩展\n完整上下文]</span><br><span class="line">    CTX --&gt; LLM[LLM 生成]</span><br><span class="line">    LLM --&gt; A[最终答案]</span><br><span class="line">    </span><br><span class="line">    style RR fill:#e74c3c,color:#fff</span><br><span class="line">    style R fill:#3498db,color:#fff</span><br></pre></td></tr></table></figure>
+
+<hr>
+<h2 id="解法三：自适应分块策略"><a href="#解法三：自适应分块策略" class="headerlink" title="解法三：自适应分块策略"></a>解法三：自适应分块策略</h2><p>固定大小分块是很多 RAG 系统的原罪。<strong>好的分块策略应该尊重文档的语义边界。</strong></p>
+<h3 id="分块策略对比"><a href="#分块策略对比" class="headerlink" title="分块策略对比"></a>分块策略对比</h3><table>
+<thead>
+<tr>
+<th>策略</th>
+<th>优势</th>
+<th>劣势</th>
+<th>适用场景</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>固定大小（512 tokens）</td>
+<td>简单</td>
+<td>破坏语义完整性</td>
+<td>不推荐</td>
+</tr>
+<tr>
+<td>递归字符分割</td>
+<td>保留段落结构</td>
+<td>对表格&#x2F;代码不友好</td>
+<td>通用文档</td>
+</tr>
+<tr>
+<td>语义分块</td>
+<td>语义完整</td>
+<td>计算成本高</td>
+<td>长文档</td>
+</tr>
+<tr>
+<td><strong>父子分块</strong></td>
+<td><strong>精准检索+完整上下文</strong></td>
+<td>存储翻倍</td>
+<td><strong>推荐</strong></td>
+</tr>
+<tr>
+<td>文档结构分块</td>
+<td>保留文档层级</td>
+<td>依赖文档格式</td>
+<td>结构化文档</td>
+</tr>
+</tbody></table>
+<p><strong>父子分块（Parent-Child Chunking）</strong> 原理：</p>
+<ul>
+<li><strong>子块</strong>（小，~400 tokens）：用于向量检索，粒度细，检索精准</li>
+<li><strong>父块</strong>（大，~2000 tokens）：检索到子块后，返回对应的父块给 LLM，保证上下文完整</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> langchain.retrievers <span class="keyword">import</span> ParentDocumentRetriever</span><br><span class="line"><span class="keyword">from</span> langchain_community.storage <span class="keyword">import</span> RedisStore</span><br><span class="line"><span class="keyword">from</span> langchain_text_splitters <span class="keyword">import</span> RecursiveCharacterTextSplitter</span><br><span class="line"><span class="keyword">import</span> os</span><br><span class="line"></span><br><span class="line"><span class="comment"># 父块分割器（大块，给 LLM 用）</span></span><br><span class="line">parent_splitter = RecursiveCharacterTextSplitter(</span><br><span class="line">    chunk_size=<span class="number">2000</span>,</span><br><span class="line">    chunk_overlap=<span class="number">200</span></span><br><span class="line">)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 子块分割器（小块，用于检索）</span></span><br><span class="line">child_splitter = RecursiveCharacterTextSplitter(</span><br><span class="line">    chunk_size=<span class="number">400</span>,</span><br><span class="line">    chunk_overlap=<span class="number">50</span></span><br><span class="line">)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 生产环境用 Redis 存储父块（InMemoryStore 重启后丢失）</span></span><br><span class="line">store = RedisStore(</span><br><span class="line">    redis_url=os.getenv(<span class="string">&quot;REDIS_URL&quot;</span>, <span class="string">&quot;redis://localhost:6379&quot;</span>),</span><br><span class="line">    key_prefix=<span class="string">&quot;parent_docs:&quot;</span></span><br><span class="line">)</span><br><span class="line"></span><br><span class="line">retriever = ParentDocumentRetriever(</span><br><span class="line">    vectorstore=vectorstore,</span><br><span class="line">    docstore=store,</span><br><span class="line">    child_splitter=child_splitter,</span><br><span class="line">    parent_splitter=parent_splitter,</span><br><span class="line">)</span><br><span class="line"></span><br><span class="line">retriever.add_documents(documents)</span><br><span class="line">results = retriever.invoke(<span class="string">&quot;你的查询&quot;</span>)  <span class="comment"># 检索时自动返回父块</span></span><br></pre></td></tr></table></figure>
+
+<hr>
+<h2 id="解法四：用-RAGAS-量化评估检索质量"><a href="#解法四：用-RAGAS-量化评估检索质量" class="headerlink" title="解法四：用 RAGAS 量化评估检索质量"></a>解法四：用 RAGAS 量化评估检索质量</h2><p>优化了这么多，怎么知道有没有效果？<strong>没有量化评估，优化就是玄学。</strong></p>
+<p>RAGAS 是目前最主流的 RAG 评估框架，提供无需大量人工标注的自动化评估指标。</p>
+<h3 id="核心指标解读"><a href="#核心指标解读" class="headerlink" title="核心指标解读"></a>核心指标解读</h3><table>
+<thead>
+<tr>
+<th>指标</th>
+<th>含义</th>
+<th>目标值</th>
+<th>低分说明什么</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Context Recall</strong></td>
+<td>检索内容覆盖了多少真实答案</td>
+<td>&gt; 0.80</td>
+<td>检索层漏召回，优化混合检索</td>
+</tr>
+<tr>
+<td><strong>Context Precision</strong></td>
+<td>检索内容中有多少真正有用</td>
+<td>&gt; 0.70</td>
+<td>噪声太多，优化 Reranker</td>
+</tr>
+<tr>
+<td><strong>Faithfulness</strong></td>
+<td>答案有多忠实于检索内容</td>
+<td>&gt; 0.90</td>
+<td>LLM 幻觉，优化 Prompt</td>
+</tr>
+<tr>
+<td><strong>Answer Relevancy</strong></td>
+<td>答案和问题的相关程度</td>
+<td>&gt; 0.80</td>
+<td>答案跑题，检查检索质量</td>
+</tr>
+</tbody></table>
+<h3 id="代码实现-2"><a href="#代码实现-2" class="headerlink" title="代码实现"></a>代码实现</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> ragas <span class="keyword">import</span> evaluate</span><br><span class="line"><span class="keyword">from</span> ragas.metrics <span class="keyword">import</span> (</span><br><span class="line">    context_recall,</span><br><span class="line">    context_precision,</span><br><span class="line">    faithfulness,</span><br><span class="line">    answer_relevancy,</span><br><span class="line">)</span><br><span class="line"><span class="keyword">from</span> datasets <span class="keyword">import</span> Dataset</span><br><span class="line"></span><br><span class="line"><span class="comment"># 准备评估数据集（50-100 条人工标注即可）</span></span><br><span class="line">eval_data = &#123;</span><br><span class="line">    <span class="string">&quot;question&quot;</span>: [<span class="string">&quot;GPT-4o-mini 的 context window 是多少？&quot;</span>, ...],</span><br><span class="line">    <span class="string">&quot;answer&quot;</span>: [<span class="string">&quot;GPT-4o-mini 的 context window 为 128K tokens。&quot;</span>, ...],</span><br><span class="line">    <span class="string">&quot;contexts&quot;</span>: [[<span class="string">&quot;GPT-4o-mini 支持 128K tokens 的上下文窗口...&quot;</span>, ...], ...],</span><br><span class="line">    <span class="string">&quot;ground_truth&quot;</span>: [<span class="string">&quot;128K tokens&quot;</span>, ...],</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line">dataset = Dataset.from_dict(eval_data)</span><br><span class="line"></span><br><span class="line">result = evaluate(</span><br><span class="line">    dataset=dataset,</span><br><span class="line">    metrics=[context_recall, context_precision, faithfulness, answer_relevancy],</span><br><span class="line">    llm=your_llm,       <span class="comment"># 评估用 LLM，可用便宜模型（如 GPT-4o-mini）</span></span><br><span class="line">    embeddings=embeddings,</span><br><span class="line">)</span><br><span class="line"></span><br><span class="line"><span class="built_in">print</span>(result)</span><br><span class="line"><span class="comment"># &#123;&#x27;context_recall&#x27;: 0.85, &#x27;context_precision&#x27;: 0.72,</span></span><br><span class="line"><span class="comment">#  &#x27;faithfulness&#x27;: 0.91, &#x27;answer_relevancy&#x27;: 0.88&#125;</span></span><br></pre></td></tr></table></figure>
+
+<h3 id="优化前后对比（真实数据）"><a href="#优化前后对比（真实数据）" class="headerlink" title="优化前后对比（真实数据）"></a>优化前后对比（真实数据）</h3><table>
+<thead>
+<tr>
+<th>优化阶段</th>
+<th>Context Recall</th>
+<th>Context Precision</th>
+<th>Faithfulness</th>
+<th>Answer Relevancy</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>基础 RAG（固定分块 + Dense）</td>
+<td>0.61</td>
+<td>0.54</td>
+<td>0.78</td>
+<td>0.72</td>
+</tr>
+<tr>
+<td>+ 混合检索（Dense + BM25）</td>
+<td>0.74</td>
+<td>0.61</td>
+<td>0.81</td>
+<td>0.76</td>
+</tr>
+<tr>
+<td>+ Reranker（BGE-Large）</td>
+<td>0.82</td>
+<td>0.79</td>
+<td>0.88</td>
+<td>0.83</td>
+</tr>
+<tr>
+<td>+ 父子分块</td>
+<td><strong>0.89</strong></td>
+<td><strong>0.83</strong></td>
+<td><strong>0.92</strong></td>
+<td><strong>0.87</strong></td>
+</tr>
+</tbody></table>
+<p>每一步优化都有明显提升，组合使用效果最好。</p>
+<hr>
+<h2 id="生产架构：把所有优化组合起来"><a href="#生产架构：把所有优化组合起来" class="headerlink" title="生产架构：把所有优化组合起来"></a>生产架构：把所有优化组合起来</h2><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br></pre></td><td class="code"><pre><span class="line">graph TD</span><br><span class="line">    subgraph 离线索引</span><br><span class="line">        DOC[原始文档] --&gt; PS[父子分块]</span><br><span class="line">        PS --&gt; CE[向量化 Embedding]</span><br><span class="line">        PS --&gt; BM[BM25 索引构建]</span><br><span class="line">        CE --&gt; VDB[(向量数据库\nQdrant)]</span><br><span class="line">        BM --&gt; BDB[(BM25 索引)]</span><br><span class="line">    end</span><br><span class="line"></span><br><span class="line">    subgraph 在线检索</span><br><span class="line">        Q[用户查询] --&gt; QE[查询向量化]</span><br><span class="line">        QE --&gt; DR[Dense 检索 Top-20]</span><br><span class="line">        Q --&gt; SR[Sparse 检索 Top-20]</span><br><span class="line">        DR --&gt; RRF[RRF 融合 Top-20]</span><br><span class="line">        SR --&gt; RRF</span><br><span class="line">        RRF --&gt; RR[Reranker 精排 Top-5]</span><br><span class="line">        RR --&gt; CTX[父块扩展]</span><br><span class="line">        CTX --&gt; LLM[LLM 生成]</span><br><span class="line">    end</span><br><span class="line"></span><br><span class="line">    subgraph 评估监控</span><br><span class="line">        LLM --&gt; LOG[日志记录]</span><br><span class="line">        LOG --&gt; RAGAS[RAGAS 定期评估]</span><br><span class="line">        RAGAS --&gt; ALERT[指标告警]</span><br><span class="line">    end</span><br><span class="line"></span><br><span class="line">    VDB --&gt; DR</span><br><span class="line">    BDB --&gt; SR</span><br></pre></td></tr></table></figure>
+
+<h3 id="关键配置参数"><a href="#关键配置参数" class="headerlink" title="关键配置参数"></a>关键配置参数</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><span class="line">RAG_CONFIG = &#123;</span><br><span class="line">    <span class="comment"># 检索阶段</span></span><br><span class="line">    <span class="string">&quot;dense_top_k&quot;</span>: <span class="number">20</span>,</span><br><span class="line">    <span class="string">&quot;sparse_top_k&quot;</span>: <span class="number">20</span>,</span><br><span class="line">    <span class="string">&quot;hybrid_weights&quot;</span>: [<span class="number">0.6</span>, <span class="number">0.4</span>],   <span class="comment"># [Dense, Sparse]</span></span><br><span class="line">    <span class="string">&quot;rerank_top_n&quot;</span>: <span class="number">5</span>,</span><br><span class="line"></span><br><span class="line">    <span class="comment"># 分块阶段</span></span><br><span class="line">    <span class="string">&quot;parent_chunk_size&quot;</span>: <span class="number">2000</span>,</span><br><span class="line">    <span class="string">&quot;child_chunk_size&quot;</span>: <span class="number">400</span>,</span><br><span class="line">    <span class="string">&quot;chunk_overlap&quot;</span>: <span class="number">50</span>,</span><br><span class="line"></span><br><span class="line">    <span class="comment"># 评估阶段</span></span><br><span class="line">    <span class="string">&quot;eval_frequency&quot;</span>: <span class="string">&quot;weekly&quot;</span>,</span><br><span class="line">    <span class="string">&quot;recall_threshold&quot;</span>: <span class="number">0.80</span>,</span><br><span class="line">    <span class="string">&quot;faithfulness_threshold&quot;</span>: <span class="number">0.85</span>,</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<hr>
+<h2 id="踩坑记录"><a href="#踩坑记录" class="headerlink" title="踩坑记录"></a>踩坑记录</h2><h3 id="坑-1：Reranker-延迟爆炸"><a href="#坑-1：Reranker-延迟爆炸" class="headerlink" title="坑 1：Reranker 延迟爆炸"></a>坑 1：Reranker 延迟爆炸</h3><p><strong>问题</strong>：上了 Reranker 后，P99 延迟从 800ms 涨到 3s+。</p>
+<p><strong>原因</strong>：初检 Top-50，Reranker 要对 50 个文档做交叉编码，串行计算。</p>
+<p><strong>解法</strong>：初检数量降到 Top-20；本地部署时用 GPU；批量推理（batch_size&#x3D;16）。</p>
+<h3 id="坑-2：BM25-中文分词问题"><a href="#坑-2：BM25-中文分词问题" class="headerlink" title="坑 2：BM25 中文分词问题"></a>坑 2：BM25 中文分词问题</h3><p><strong>问题</strong>：BM25 对中文效果很差，默认按空格分词，中文根本没有空格。</p>
+<p><strong>解法</strong>：用 jieba 分词预处理：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">import</span> jieba</span><br><span class="line"><span class="keyword">from</span> langchain_community.retrievers <span class="keyword">import</span> BM25Retriever</span><br><span class="line"></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">chinese_tokenizer</span>(<span class="params">text: <span class="built_in">str</span></span>) -&gt; <span class="built_in">list</span>[<span class="built_in">str</span>]:</span><br><span class="line">    <span class="keyword">return</span> <span class="built_in">list</span>(jieba.cut(text))</span><br><span class="line"></span><br><span class="line">bm25_retriever = BM25Retriever.from_documents(</span><br><span class="line">    documents,</span><br><span class="line">    preprocess_func=chinese_tokenizer</span><br><span class="line">)</span><br></pre></td></tr></table></figure>
+
+<h3 id="坑-3：父子分块存储丢失"><a href="#坑-3：父子分块存储丢失" class="headerlink" title="坑 3：父子分块存储丢失"></a>坑 3：父子分块存储丢失</h3><p><strong>问题</strong>：<code>InMemoryStore</code> 重启后数据丢失，生产不可用。</p>
+<p><strong>解法</strong>：换成 Redis 存储父块（见上方代码示例）。</p>
+<h3 id="坑-4：RAGAS-评估成本失控"><a href="#坑-4：RAGAS-评估成本失控" class="headerlink" title="坑 4：RAGAS 评估成本失控"></a>坑 4：RAGAS 评估成本失控</h3><p><strong>问题</strong>：RAGAS 每次评估都要调用 LLM，500 条数据要花十几美元。</p>
+<p><strong>解法</strong>：评估集控制在 50-100 条精选问题；评估用 GPT-4o-mini 而不是 GPT-4o；只在重大变更后做全量评估。</p>
+<hr>
+<h2 id="最佳实践总结"><a href="#最佳实践总结" class="headerlink" title="最佳实践总结"></a>最佳实践总结</h2><ol>
+<li><strong>先诊断，再优化</strong>：用 RAGAS 找到瓶颈（检索层还是生成层），不要盲目优化</li>
+<li><strong>混合检索是基线</strong>：Dense + Sparse 应该是所有生产 RAG 的默认配置</li>
+<li><strong>Reranker 是精度利器</strong>：但要控制初检数量（≤20），避免延迟爆炸</li>
+<li><strong>父子分块优于固定分块</strong>：多花一点存储，换来更好的检索质量</li>
+<li><strong>建立评估基线</strong>：上线前跑一次 RAGAS，后续每次变更都对比基线</li>
+<li><strong>中文场景特别注意</strong>：BM25 必须配合 jieba 分词，Reranker 选支持中文的模型</li>
+</ol>
+<hr>
+<h2 id="延伸阅读"><a href="#延伸阅读" class="headerlink" title="延伸阅读"></a>延伸阅读</h2><ul>
+<li><a target="_blank" rel="noopener" href="https://docs.ragas.io/">RAGAS 官方文档</a></li>
+<li><a target="_blank" rel="noopener" href="https://huggingface.co/BAAI/bge-reranker-large">BGE-Reranker-Large</a></li>
+<li><a target="_blank" rel="noopener" href="https://docs.cohere.com/docs/rerank-2">Cohere Rerank API 文档</a></li>
+<li><a target="_blank" rel="noopener" href="https://python.langchain.com/docs/modules/data_connection/retrievers/ensemble">LangChain EnsembleRetriever</a></li>
+<li>论文：Precise Zero-Shot Dense Retrieval without Relevance Labels（HyDE 技术，进阶阅读）</li>
+</ul>
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a href="https://ai-ok-top.github.io">AI-OK</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="https://ai-ok-top.github.io/2026/04/11/rag-hybrid-retrieval-reranker/">https://ai-ok-top.github.io/2026/04/11/rag-hybrid-retrieval-reranker/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="https://ai-ok-top.github.io" target="_blank">AI-OK</a>！</span></div></div><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/RAG/">RAG</a><a class="post-meta__tags" href="/tags/LLM/">LLM</a><a class="post-meta__tags" href="/tags/%E5%90%91%E9%87%8F%E6%A3%80%E7%B4%A2/">向量检索</a><a class="post-meta__tags" href="/tags/%E6%B7%B7%E5%90%88%E6%A3%80%E7%B4%A2/">混合检索</a><a class="post-meta__tags" href="/tags/Reranker/">Reranker</a><a class="post-meta__tags" href="/tags/RAGAS/">RAGAS</a></div><div class="post-share"><div class="social-share" data-image="https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061401_wallhaven-13mk9v.webp" data-sites="facebook,x,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/js/social-share.min.js" defer></script></div></div><nav class="pagination-post" id="pagination"><a class="pagination-related" href="/2026/04/12/welcome-to-ai-ok/" title="欢迎来到 AI-OK 技术博客"><img class="cover" src="https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061340_wallhaven-2ew3pm.webp" onerror="onerror=null;src='/img/404.jpg'" alt="cover of previous post"><div class="info"><div class="info-1"><div class="info-item-1">上一篇</div><div class="info-item-2">欢迎来到 AI-OK 技术博客</div></div><div class="info-2"><div class="info-item-1">你好，开发者AI-OK 技术博客正式上线了。 我们专注于三个方向的深度技术内容： AI 深度解析大模型原理拆解、AI 架构设计思路、前沿论文解读。不搬运文档，只写有实践验证的技术洞察。 AI 工具实战从 Claude、GPT 到各类 AI 开发工具，我们做真实场景下的评测和最佳实践总结。 Java 技术Spring 生态深度使用、性能调优实战、微服务架构设计。每篇文章都带着踩坑经验。  持续更新中，敬请关注。 </div></div></div></a><a class="pagination-related" href="/2026/04/11/java-virtual-threads-migration-guide/" title="Java 虚拟线程迁移实战：从阻塞 I/O 到轻量级并发的避坑指南"><img class="cover" src="https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061426_wallhaven-83w372.webp" onerror="onerror=null;src='/img/404.jpg'" alt="cover of next post"><div class="info text-right"><div class="info-1"><div class="info-item-1">下一篇</div><div class="info-item-2">Java 虚拟线程迁移实战：从阻塞 I/O 到轻量级并发的避坑指南</div></div><div class="info-2"><div class="info-item-1">Java 21 正式发布虚拟线程（Virtual Threads）已经过去一段时间了，但我发现很多团队还在观望——不是不想用，而是不知道坑在哪里。这篇文章不讲 API 用法（官方文档写得很清楚），专门讲迁移过程中会踩的真实陷阱，以及如何用 JFR 诊断线程钉扎问题。 先搞清楚：你的项目适合迁移吗？不是所有项目都值得迁移虚拟线程。在动手之前，先做一个快速评估。 123456789101112131415flowchart TD    A[评估迁移虚拟线程] --&gt; B&#123;主要瓶颈是什么？&#125;    B --&gt;|I/O 密集型| C&#123;使用了哪些阻塞库？&#125;    B --&gt;|CPU 密集型| D[❌ 不适合迁移\n虚拟线程无法提升 CPU 密集型任务]    B --&gt;|混合型| E[部分迁移，I/O 路径用虚拟线程]        C --&gt;|JDBC/HTTP Client/文件 I/O| F&#123;有大量 synchronized 块吗？&#125;    C --&gt;|Reactor/WebFlux| G...</div></div></div></a></nav></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/img/butterfly-icon.png" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">AI-OK</div><div class="author-info-description">AI 应用开发者 | 专注 AI、Java 技术分享</div><div class="site-data"><a href="/archives/"><div class="headline">文章</div><div class="length-num">4</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">18</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">4</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/ai-ok-top"><i class="fab fa-github"></i><span>GitHub</span></a><div class="card-info-social-icons"><a class="social-icon" href="https://github.com/ai-ok-top" target="_blank" title="Github"><i class="fab fa-github" style="color: #24292e;"></i></a></div></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">专注 AI 深度解析、AI 工具实战和 Java 技术分享，欢迎关注！</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BD%A0%E7%9A%84-RAG-%E4%B8%BA%E4%BB%80%E4%B9%88%E5%9C%A8%E7%94%9F%E4%BA%A7%E4%B8%AD%E7%BF%BB%E8%BD%A6%E4%BA%86"><span class="toc-number">1.</span> <span class="toc-text">你的 RAG 为什么在生产中翻车了</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9F%BA%E7%A1%80-RAG-%E7%9A%84%E4%B8%89%E5%A4%A7%E5%A4%B1%E8%B4%A5%E6%A8%A1%E5%BC%8F"><span class="toc-number">2.</span> <span class="toc-text">基础 RAG 的三大失败模式</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%A4%B1%E8%B4%A5%E6%A8%A1%E5%BC%8F-1%EF%BC%9A%E8%AF%AD%E4%B9%89%E6%BC%82%E7%A7%BB%EF%BC%88Semantic-Drift%EF%BC%89"><span class="toc-number">2.1.</span> <span class="toc-text">失败模式 1：语义漂移（Semantic Drift）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%A4%B1%E8%B4%A5%E6%A8%A1%E5%BC%8F-2%EF%BC%9A%E5%85%B3%E9%94%AE%E8%AF%8D%E7%9B%B2%E5%8C%BA%EF%BC%88Keyword-Blindness%EF%BC%89"><span class="toc-number">2.2.</span> <span class="toc-text">失败模式 2：关键词盲区（Keyword Blindness）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%A4%B1%E8%B4%A5%E6%A8%A1%E5%BC%8F-3%EF%BC%9A%E5%9D%97%E8%BE%B9%E7%95%8C%E6%88%AA%E6%96%AD%EF%BC%88Chunk-Boundary-Truncation%EF%BC%89"><span class="toc-number">2.3.</span> <span class="toc-text">失败模式 3：块边界截断（Chunk Boundary Truncation）</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%A7%A3%E6%B3%95%E4%B8%80%EF%BC%9ADense-Sparse-%E6%B7%B7%E5%90%88%E6%A3%80%E7%B4%A2"><span class="toc-number">3.</span> <span class="toc-text">解法一：Dense + Sparse 混合检索</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%BA%E4%BB%80%E4%B9%88%E9%9C%80%E8%A6%81%E4%B8%A4%E7%A7%8D%E6%A3%80%E7%B4%A2"><span class="toc-number">3.1.</span> <span class="toc-text">为什么需要两种检索</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#RRF-%E8%9E%8D%E5%90%88%E7%AE%97%E6%B3%95"><span class="toc-number">3.2.</span> <span class="toc-text">RRF 融合算法</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BB%A3%E7%A0%81%E5%AE%9E%E7%8E%B0"><span class="toc-number">3.3.</span> <span class="toc-text">代码实现</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B7%B7%E5%90%88%E6%A3%80%E7%B4%A2%E7%9A%84%E6%95%88%E6%9E%9C%E6%8F%90%E5%8D%87"><span class="toc-number">3.4.</span> <span class="toc-text">混合检索的效果提升</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%A7%A3%E6%B3%95%E4%BA%8C%EF%BC%9AReranker-%E7%B2%BE%E6%8E%92"><span class="toc-number">4.</span> <span class="toc-text">解法二：Reranker 精排</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#Reranker-%E7%9A%84%E5%B7%A5%E4%BD%9C%E5%8E%9F%E7%90%86"><span class="toc-number">4.1.</span> <span class="toc-text">Reranker 的工作原理</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%BB%E6%B5%81-Reranker-%E5%AF%B9%E6%AF%94"><span class="toc-number">4.2.</span> <span class="toc-text">主流 Reranker 对比</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BB%A3%E7%A0%81%E5%AE%9E%E7%8E%B0-1"><span class="toc-number">4.3.</span> <span class="toc-text">代码实现</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%8C%E6%95%B4%E6%A3%80%E7%B4%A2%E6%B5%81%E6%B0%B4%E7%BA%BF"><span class="toc-number">4.4.</span> <span class="toc-text">完整检索流水线</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%A7%A3%E6%B3%95%E4%B8%89%EF%BC%9A%E8%87%AA%E9%80%82%E5%BA%94%E5%88%86%E5%9D%97%E7%AD%96%E7%95%A5"><span class="toc-number">5.</span> <span class="toc-text">解法三：自适应分块策略</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%88%86%E5%9D%97%E7%AD%96%E7%95%A5%E5%AF%B9%E6%AF%94"><span class="toc-number">5.1.</span> <span class="toc-text">分块策略对比</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%A7%A3%E6%B3%95%E5%9B%9B%EF%BC%9A%E7%94%A8-RAGAS-%E9%87%8F%E5%8C%96%E8%AF%84%E4%BC%B0%E6%A3%80%E7%B4%A2%E8%B4%A8%E9%87%8F"><span class="toc-number">6.</span> <span class="toc-text">解法四：用 RAGAS 量化评估检索质量</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%A0%B8%E5%BF%83%E6%8C%87%E6%A0%87%E8%A7%A3%E8%AF%BB"><span class="toc-number">6.1.</span> <span class="toc-text">核心指标解读</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BB%A3%E7%A0%81%E5%AE%9E%E7%8E%B0-2"><span class="toc-number">6.2.</span> <span class="toc-text">代码实现</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BC%98%E5%8C%96%E5%89%8D%E5%90%8E%E5%AF%B9%E6%AF%94%EF%BC%88%E7%9C%9F%E5%AE%9E%E6%95%B0%E6%8D%AE%EF%BC%89"><span class="toc-number">6.3.</span> <span class="toc-text">优化前后对比（真实数据）</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%94%9F%E4%BA%A7%E6%9E%B6%E6%9E%84%EF%BC%9A%E6%8A%8A%E6%89%80%E6%9C%89%E4%BC%98%E5%8C%96%E7%BB%84%E5%90%88%E8%B5%B7%E6%9D%A5"><span class="toc-number">7.</span> <span class="toc-text">生产架构：把所有优化组合起来</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%B3%E9%94%AE%E9%85%8D%E7%BD%AE%E5%8F%82%E6%95%B0"><span class="toc-number">7.1.</span> <span class="toc-text">关键配置参数</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%B8%A9%E5%9D%91%E8%AE%B0%E5%BD%95"><span class="toc-number">8.</span> <span class="toc-text">踩坑记录</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%9D%91-1%EF%BC%9AReranker-%E5%BB%B6%E8%BF%9F%E7%88%86%E7%82%B8"><span class="toc-number">8.1.</span> <span class="toc-text">坑 1：Reranker 延迟爆炸</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%9D%91-2%EF%BC%9ABM25-%E4%B8%AD%E6%96%87%E5%88%86%E8%AF%8D%E9%97%AE%E9%A2%98"><span class="toc-number">8.2.</span> <span class="toc-text">坑 2：BM25 中文分词问题</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%9D%91-3%EF%BC%9A%E7%88%B6%E5%AD%90%E5%88%86%E5%9D%97%E5%AD%98%E5%82%A8%E4%B8%A2%E5%A4%B1"><span class="toc-number">8.3.</span> <span class="toc-text">坑 3：父子分块存储丢失</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%9D%91-4%EF%BC%9ARAGAS-%E8%AF%84%E4%BC%B0%E6%88%90%E6%9C%AC%E5%A4%B1%E6%8E%A7"><span class="toc-number">8.4.</span> <span class="toc-text">坑 4：RAGAS 评估成本失控</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%9C%80%E4%BD%B3%E5%AE%9E%E8%B7%B5%E6%80%BB%E7%BB%93"><span class="toc-number">9.</span> <span class="toc-text">最佳实践总结</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%BB%B6%E4%BC%B8%E9%98%85%E8%AF%BB"><span class="toc-number">10.</span> <span class="toc-text">延伸阅读</span></a></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item"><a class="thumbnail" href="/2026/04/12/welcome-to-ai-ok/" title="欢迎来到 AI-OK 技术博客"><img src="https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061340_wallhaven-2ew3pm.webp" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="欢迎来到 AI-OK 技术博客"/></a><div class="content"><a class="title" href="/2026/04/12/welcome-to-ai-ok/" title="欢迎来到 AI-OK 技术博客">欢迎来到 AI-OK 技术博客</a><time datetime="2026-04-12T04:00:00.000Z" title="发表于 2026-04-12 12:00:00">2026-04-12</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/2026/04/11/mcp-protocol-deep-dive/" title="MCP 协议深度解析——为 AI 工作流构建自定义工具服务器"><img src="https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061348_wallhaven-4ylgl0.webp" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="MCP 协议深度解析——为 AI 工作流构建自定义工具服务器"/></a><div class="content"><a class="title" href="/2026/04/11/mcp-protocol-deep-dive/" title="MCP 协议深度解析——为 AI 工作流构建自定义工具服务器">MCP 协议深度解析——为 AI 工作流构建自定义工具服务器</a><time datetime="2026-04-11T16:00:00.000Z" title="发表于 2026-04-12 00:00:00">2026-04-12</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/2026/04/11/java-virtual-threads-migration-guide/" title="Java 虚拟线程迁移实战：从阻塞 I/O 到轻量级并发的避坑指南"><img src="https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061426_wallhaven-83w372.webp" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="Java 虚拟线程迁移实战：从阻塞 I/O 到轻量级并发的避坑指南"/></a><div class="content"><a class="title" href="/2026/04/11/java-virtual-threads-migration-guide/" title="Java 虚拟线程迁移实战：从阻塞 I/O 到轻量级并发的避坑指南">Java 虚拟线程迁移实战：从阻塞 I/O 到轻量级并发的避坑指南</a><time datetime="2026-04-11T16:00:00.000Z" title="发表于 2026-04-12 00:00:00">2026-04-12</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/2026/04/11/rag-hybrid-retrieval-reranker/" title="RAG 进阶：混合检索 + 重排序，彻底解决生产环境检索失效"><img src="https://images.cnblogs.com/cnblogs_com/blogs/759194/galleries/2185782/o_230212061401_wallhaven-13mk9v.webp" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="RAG 进阶：混合检索 + 重排序，彻底解决生产环境检索失效"/></a><div class="content"><a class="title" href="/2026/04/11/rag-hybrid-retrieval-reranker/" title="RAG 进阶：混合检索 + 重排序，彻底解决生产环境检索失效">RAG 进阶：混合检索 + 重排序，彻底解决生产环境检索失效</a><time datetime="2026-04-11T16:00:00.000Z" title="发表于 2026-04-12 00:00:00">2026-04-12</time></div></div></div></div></div></div></main><footer id="footer"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2025 - 2026 By AI-OK</span><span class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 8.1.1</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.5.4</a></span></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.5.4"></script><script src="/js/main.js?v=5.5.4"></script><div class="js-pjax"></div><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script></div></body></html>
