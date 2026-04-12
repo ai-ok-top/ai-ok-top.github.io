@@ -173,7 +173,7 @@ index_top_img_height:
 
 # The subtitle on homepage
 subtitle:
-  enable: false
+  enable: true
   # Typewriter Effect
   effect: true
   # Customize typed.js
@@ -189,6 +189,8 @@ subtitle:
   source: false
   # If you close the typewriter effect, the subtitle will only show the first line of sub
   sub:
+    - AI 应用开发者 | 专注 AI、Java 技术分享
+    - 搜索引擎找不到的实战经验，这里都有
 
 # Article layout on the homepage
 # 1: Cover on the left, info on the right
@@ -226,7 +228,7 @@ toc:
 post_copyright:
   enable: true
   decode: false
-  author_href:
+  author_href: https://ai-ok-top.github.io
   license: CC BY-NC-SA 4.0
   license_url: https://creativecommons.org/licenses/by-nc-sa/4.0/
 
@@ -308,15 +310,15 @@ aside:
     category: true
   card_author:
     enable: true
-    description:
+    description: AI 应用开发者 | 专注 AI、Java 技术分享
     button:
       enable: true
       icon: fab fa-github
-      text: Follow Me
-      link: https://github.com/xxxxxx
+      text: GitHub
+      link: https://github.com/ai-ok-top
   card_announcement:
     enable: true
-    content: This is my Blog
+    content: 专注 AI 深度解析、AI 工具实战和 Java 技术分享，欢迎关注！
   card_recent_post:
     enable: true
     # If set 0 will show all
