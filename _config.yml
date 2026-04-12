@@ -18,8 +18,8 @@ timezone: Asia/Shanghai
 
 # URL
 ## Set your site url here. For example, if you use GitHub Page, set url as 'https://username.github.io/project'
-url: https://ai-ok-top.github.io/ai-ok
-root: /ai-ok/
+url: https://ai-ok-top.github.io
+root: /
 permalink: :year/:month/:day/:title/
 permalink_defaults:
 pretty_urls:
@@ -108,5 +108,5 @@ theme: butterfly
 ## Docs: https://hexo.io/docs/one-command-deployment
 deploy:
   type: git
-  repo: https://github.com/ai-ok-top/ai-ok.git
+  repo: https://github.com/ai-ok-top/ai-ok-top.github.io.git
   branch: gh-pages
